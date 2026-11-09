@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0
+
+A graph canvas for node editors, first for the Animator (`just_animator_editor`). Additive: nothing that was there changes. Needs just_game_engine_formats ^0.4.0.
+
+### Added
+
+- **`package:just_editor_core/graph.dart`**, a fifth library: `GraphCanvas` (nodes the caller builds; links as straight arrows between their edges, Unity's way, or as wires from pin to pin, Unreal's Blueprint way — `GraphNode.inPin` and `outPin`, a curve going forward, and going back a square route round the nodes that keeps off the wires before it and shares a lane into one pin — with ×N badges, loops and progress; comments with a title strip; box select, multi-drag with snap as one move, drawing links from a node with `GraphCanvasScope.beginLink`, right-click and double-click hooks, Delete / Ctrl+C / Ctrl+V / Ctrl+D / Ctrl+A, F and A to frame; middle or right drag, Space or Alt to pan, the wheel and trackpads to zoom), `GraphViewController` (pan, zoom about a point, `frame` with a `maxZoom`, graph ↔ canvas mapping), `GraphNode`, `GraphLink`, `GraphLinkStyle`, `GraphComment`, `GraphMinimap` (scaled to the nodes, so they fill it at any zoom; `hideWhenAllVisible` shows it only while a node is off the canvas), `GraphViewControls` (zoom out, the zoom — press it for 100% — zoom in, frame everything) and `GraphBreadcrumb`. Its grid is a hint of the text colour, quiet in any palette, with a stronger line every `gridMajorEvery` (8 over a spacing of 16 for Unreal's), and each link is cased in the background so crossing links stay apart. Like `kit.dart`, it needs only Flutter and the look, and it changes no model: it says what the user did.
+- `AssetKind.animator` takes `.animoverride.json` and `.animaction.json` too: an override set running an animator graph with other clips, and an action (a montage) game code plays on one.
+
 ## 0.1.0
 
 The first release that isn't a dev release: from here its API follows semantic versioning (in 0.x, a breaking change moves the minor version). Made for just_game_engine 2.0.x and just_game_engine_editor 0.1.x.

@@ -116,13 +116,15 @@ final class AssetKind {
     filterable: true,
   );
 
-  /// An animator graph: `.animator.json`.
+  /// An animator graph, `.animator.json`; an override set running one with
+  /// other clips, `.animoverride.json`; or an action game code plays on
+  /// one, `.animaction.json`.
   static const AssetKind animator = AssetKind(
     'animator',
     'Animators',
     icon: Icons.account_tree_outlined,
     color: Color(0xFFFFCA28),
-    endings: ['.animator.json'],
+    endings: ['.animator.json', '.animoverride.json', '.animaction.json'],
   );
 
   /// A tileset the editor saves: `.tileset.json`.

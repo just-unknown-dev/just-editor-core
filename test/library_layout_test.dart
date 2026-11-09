@@ -23,7 +23,13 @@ import 'dart:math' show min;
 import 'package:flutter_test/flutter_test.dart';
 
 /// The public libraries, under lib/.
-const _public = ['just_editor_core.dart', 'host.dart', 'kit.dart', 'io.dart'];
+const _public = [
+  'just_editor_core.dart',
+  'host.dart',
+  'kit.dart',
+  'io.dart',
+  'graph.dart',
+];
 
 /// Files no public library exports and that are not `@internal` either,
 /// with why. Empty: an internal helper says so on its declarations.
@@ -61,6 +67,8 @@ const _layers = [
   ['io', 'input', 'view', 'settings', 'log'],
   // The look and the UI kit.
   ['look'],
+  // The graph canvas, on the look.
+  ['graph'],
   // The kernel every feature takes.
   ['scope'],
   // The project's files.

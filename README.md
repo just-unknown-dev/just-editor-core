@@ -14,7 +14,7 @@ flutter pub add just_editor_core
 
 ```yaml
 dependencies:
-  just_editor_core: ^0.1.0
+  just_editor_core: ^0.2.0
 ```
 
 A game that keeps its module beside its editor entry point needs nothing more than `just_game_engine_editor` (a dev dependency), which re-exports this library.

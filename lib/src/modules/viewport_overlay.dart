@@ -1,9 +1,13 @@
+import 'dart:typed_data';
+import 'dart:ui' show PointMode;
+
 import 'package:flutter/painting.dart';
 import 'package:just_game_engine/just_game_engine.dart' as jge;
 
 import '../scope/editor_scope.dart';
 import '../settings/gizmo_settings.dart';
 import '../view/editor_view.dart';
+import '../view/screen_projector.dart';
 import '../scene/scope_scene.dart';
 
 /// Something a module draws over the editor's viewport, with the Level
@@ -75,7 +79,40 @@ final class ViewportOverlayContext {
 
   /// Where [point] of the world is on the screen, or null when it is
   /// behind the viewer. In a 2-D scene its z is ignored.
-  Offset? project(jge.Vector3 point) => view.isPlanar
-      ? view.worldToScreen(Offset(point.x, point.y))
-      : view.projectToScreen(point);
+  Offset? project(jge.Vector3 point) => projector.project(point);
+
+  /// Puts points on the screen for this frame, the view's camera read
+  /// once: for an overlay projecting many.
+  late final ScreenProjector projector = ScreenProjector(view);
+
+  /// Draws [count] segments of the world with [paint], in one draw call:
+  /// [points] holds x, y, z of one end and then the other, six numbers a
+  /// segment. A segment with an end [project] would leave out is left out.
+  /// For an overlay drawing thousands of lines (colliders, a grid), where
+  /// a call a line costs.
+  void drawLines(Float32List points, int count, Paint paint) {
+    if (count <= 0) return;
+    final need = count * 4;
+    if (_screen.length < need) _screen = Float32List(need * 2);
+    final out = _screen;
+    final p = projector;
+    var n = 0;
+    for (var i = 0; i < count; i++) {
+      final o = i * 6;
+      if (!p.put(points[o], points[o + 1], points[o + 2], out, n) ||
+          !p.put(points[o + 3], points[o + 4], points[o + 5], out, n + 2)) {
+        continue;
+      }
+      n += 4;
+    }
+    if (n > 0) {
+      canvas.drawRawPoints(
+        PointMode.lines,
+        Float32List.sublistView(out, 0, n),
+        paint,
+      );
+    }
+  }
+
+  Float32List _screen = Float32List(0);
 }

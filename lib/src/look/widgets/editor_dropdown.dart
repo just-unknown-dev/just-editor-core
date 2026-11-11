@@ -51,6 +51,7 @@ class EditorDropdown<T> extends StatelessWidget {
     this.height,
     this.fontSize = 11,
     this.tooltip,
+    this.textColor,
   });
 
   /// Space above and below the label when no [height] is given — the same as
@@ -111,6 +112,10 @@ class EditorDropdown<T> extends StatelessWidget {
   /// Shown on a hover over the field; none when null.
   final String? tooltip;
 
+  /// The chosen value's colour in the field (a warning's, say); the
+  /// theme's when null.
+  final Color? textColor;
+
   EditorDropdownOption<T>? get _selected {
     for (final option in options) {
       if (option.value == value) return option;
@@ -141,7 +146,9 @@ class EditorDropdown<T> extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
-        color: label == null ? EditorTheme.textMuted : EditorTheme.textPrimary,
+        color: label == null
+            ? EditorTheme.textMuted
+            : textColor ?? EditorTheme.textPrimary,
         fontSize: fontSize,
         // A text field lays its text out on the theme's bodyLarge line
         // height; a bare Text inherits bodyMedium's. Sharing it is what makes

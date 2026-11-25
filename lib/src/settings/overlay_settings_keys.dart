@@ -153,6 +153,9 @@ abstract final class OverlaySettingsPrefKeys {
   /// Step aside while playing: `OverlayUiSettings.hideChromeWhilePlaying`.
   static const String prefHideChromeWhilePlaying = 'editor.play.hideChrome';
 
+  /// Even frame pacing while playing: `OverlayUiSettings.evenFramePacing`.
+  static const String prefEvenFramePacing = 'editor.play.evenFramePacing';
+
   // The Console and messages.
 
   /// Lines the Console keeps: `OverlayUiSettings.consoleMaxEntries`.

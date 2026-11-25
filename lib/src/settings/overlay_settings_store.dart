@@ -120,6 +120,7 @@ class OverlaySettingsStore {
       OverlaySettingsPrefKeys.prefPauseOnError: '${s.pauseOnError}',
       OverlaySettingsPrefKeys.prefHideChromeWhilePlaying:
           '${s.hideChromeWhilePlaying}',
+      OverlaySettingsPrefKeys.prefEvenFramePacing: '${s.evenFramePacing}',
       OverlaySettingsPrefKeys.prefConsoleMaxEntries: '${s.consoleMaxEntries}',
       OverlaySettingsPrefKeys.prefConsoleHiddenLevels: s.consoleHiddenLevels
           .join(','),
@@ -331,6 +332,10 @@ class OverlaySettingsStore {
       hideChromeWhilePlaying: flag(
         OverlaySettingsPrefKeys.prefHideChromeWhilePlaying,
         d.hideChromeWhilePlaying,
+      ),
+      evenFramePacing: flag(
+        OverlaySettingsPrefKeys.prefEvenFramePacing,
+        d.evenFramePacing,
       ),
       consoleMaxEntries: whole(
         OverlaySettingsPrefKeys.prefConsoleMaxEntries,

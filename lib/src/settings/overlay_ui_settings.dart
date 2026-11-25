@@ -127,6 +127,7 @@ class OverlayUiSettings {
     this.gizmos = GizmoSettings.defaults,
     this.pauseOnError = false,
     this.hideChromeWhilePlaying = false,
+    this.evenFramePacing = true,
     this.undoLimit = defaultUndoLimit,
     this.confirmDelete = false,
     this.closePrompt = ClosePrompt.unsaved,
@@ -177,6 +178,7 @@ class OverlayUiSettings {
       gizmos = GizmoSettings.defaults,
       pauseOnError = false,
       hideChromeWhilePlaying = false,
+      evenFramePacing = true,
       undoLimit = defaultUndoLimit,
       confirmDelete = false,
       closePrompt = ClosePrompt.unsaved,
@@ -436,6 +438,13 @@ class OverlayUiSettings {
   /// steps aside to a small bar; pausing brings it back.
   final bool hideChromeWhilePlaying;
 
+  /// While the play-test runs, the game is drawn evenly on every few
+  /// refreshes of the display, as many as its frames need
+  /// (`FramePacing.auto` in just_game_engine), rather than on whichever
+  /// refresh each frame is ready for: a debug build's frames take one
+  /// refresh or two by turns, and turning the view judders.
+  final bool evenFramePacing;
+
   // ── Console and messages ───────────────────────────────────────────────
 
   /// Lines the Console keeps; the oldest go first.
@@ -517,6 +526,7 @@ class OverlayUiSettings {
     GizmoSettings? gizmos,
     bool? pauseOnError,
     bool? hideChromeWhilePlaying,
+    bool? evenFramePacing,
     int? undoLimit,
     bool? confirmDelete,
     ClosePrompt? closePrompt,
@@ -567,6 +577,7 @@ class OverlayUiSettings {
       pauseOnError: pauseOnError ?? this.pauseOnError,
       hideChromeWhilePlaying:
           hideChromeWhilePlaying ?? this.hideChromeWhilePlaying,
+      evenFramePacing: evenFramePacing ?? this.evenFramePacing,
       undoLimit: undoLimit ?? this.undoLimit,
       confirmDelete: confirmDelete ?? this.confirmDelete,
       closePrompt: closePrompt ?? this.closePrompt,
@@ -630,6 +641,7 @@ class OverlayUiSettings {
       other.gizmos == gizmos &&
       other.pauseOnError == pauseOnError &&
       other.hideChromeWhilePlaying == hideChromeWhilePlaying &&
+      other.evenFramePacing == evenFramePacing &&
       other.undoLimit == undoLimit &&
       other.confirmDelete == confirmDelete &&
       other.closePrompt == closePrompt &&
@@ -689,6 +701,7 @@ class OverlayUiSettings {
     Object.hash(
       pauseOnError,
       hideChromeWhilePlaying,
+      evenFramePacing,
       consoleMaxEntries,
       Object.hashAll(consoleHiddenLevels),
       consoleTimestamps,

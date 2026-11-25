@@ -4,8 +4,11 @@
 
 A graph canvas for node editors, first for the Animator (`just_animator_editor`). Additive: nothing that was there changes. Needs just_game_engine_formats ^0.4.0.
 
+Requires just_storage ^2.0.0: the editor's settings file is no longer reset when it can't be read; it fails, and is kept, until cleared.
+
 ### Added
 
+- `OverlayUiSettings.evenFramePacing` (on by default; stored as `editor.play.evenFramePacing`): whether a play-test draws the game with even frame pacing.
 - **`package:just_editor_core/graph.dart`**, a fifth library: `GraphCanvas` (nodes the caller builds; links as straight arrows between their edges, Unity's way, or as wires from pin to pin, Unreal's Blueprint way — `GraphNode.inPin` and `outPin`, a curve going forward, and going back a square route round the nodes that keeps off the wires before it and shares a lane into one pin — with ×N badges, loops and progress; comments with a title strip; box select, multi-drag with snap as one move, drawing links from a node with `GraphCanvasScope.beginLink`, right-click and double-click hooks, Delete / Ctrl+C / Ctrl+V / Ctrl+D / Ctrl+A, F and A to frame; middle or right drag, Space or Alt to pan, the wheel and trackpads to zoom), `GraphViewController` (pan, zoom about a point, `frame` with a `maxZoom`, graph ↔ canvas mapping), `GraphNode`, `GraphLink`, `GraphLinkStyle`, `GraphComment`, `GraphMinimap` (scaled to the nodes, so they fill it at any zoom; `hideWhenAllVisible` shows it only while a node is off the canvas), `GraphViewControls` (zoom out, the zoom — press it for 100% — zoom in, frame everything) and `GraphBreadcrumb`. Its grid is a hint of the text colour, quiet in any palette, with a stronger line every `gridMajorEvery` (8 over a spacing of 16 for Unreal's), and each link is cased in the background so crossing links stay apart. Like `kit.dart`, it needs only Flutter and the look, and it changes no model: it says what the user did.
 - `ScreenProjector`: points of the world put on the screen through an `EditorView`, its camera read once rather than looked up for each point.
 - `ViewportOverlayContext.drawLines(points, count, paint)`: many segments of the world in one draw call, those reaching behind the viewer left out; `ViewportOverlayContext.project` reads the view's camera once a frame.

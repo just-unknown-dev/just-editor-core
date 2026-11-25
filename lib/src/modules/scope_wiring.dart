@@ -1,5 +1,6 @@
 import 'package:just_game_engine/just_game_engine.dart'
     show SceneMode, Signal, TagDefinition;
+import 'package:just_signals/just_signals.dart' show batch;
 import 'package:meta/meta.dart';
 
 import '../assets/scope_assets.dart';
@@ -215,9 +216,10 @@ final class ScopeWiring {
     if (activeDesigner.value == next) return;
     // Rebuilt before anyone hears about it, so a listener sees the new
     // palette and grid rather than the old ones.
-    activeDesigner.setSilent(next);
-    _rebuildDesigner();
-    activeDesigner.dispatchNotifications();
+    batch(() {
+      activeDesigner.value = next;
+      _rebuildDesigner();
+    });
   }
 
   // ── Reading the modules ───────────────────────────────────────────────
@@ -392,13 +394,15 @@ final class ScopeWiring {
       host.activeWorkspace.value = null;
     }
     // A designer whose module went away, or no longer designs this kind of
-    // scene, falls back to the built-in one.
-    final active = activeDesigner.value;
-    if (active != null && _designerFor(active) == null) {
-      activeDesigner.setSilent(null);
-    }
-    _rebuildDesigner();
-    if (active != activeDesigner.value) activeDesigner.dispatchNotifications();
+    // scene, falls back to the built-in one. Listeners hear of it after the
+    // rebuild.
+    batch(() {
+      final active = activeDesigner.value;
+      if (active != null && _designerFor(active) == null) {
+        activeDesigner.value = null;
+      }
+      _rebuildDesigner();
+    });
   }
 
   /// Rebuilds what the Level Designer shows from the built-ins and the

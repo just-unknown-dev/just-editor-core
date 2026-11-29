@@ -27,8 +27,9 @@ class _Floors implements EntityRayTest, EntitySurfaceTest {
 
   @override
   RayTriangleHit? surfaceHit(Entity entity, Ray3D ray) {
-    if (misses.contains(entity))
+    if (misses.contains(entity)) {
       return RayTriangleHit(double.infinity, Vector3(0, -1, 0));
+    }
     if (!known.contains(entity)) return null;
     final world = Matrix4.identity();
     entity.getComponent<TransformComponent>()!.localToWorldInto(world);

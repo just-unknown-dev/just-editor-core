@@ -5,6 +5,7 @@ library;
 export 'editor_contributions.dart';
 export 'editor_marker.dart';
 export 'editor_module.dart';
+export 'face_handles.dart';
 export 'handle_drag_session.dart';
 export 'hex_grid_module.dart';
 export 'level_aids.dart';

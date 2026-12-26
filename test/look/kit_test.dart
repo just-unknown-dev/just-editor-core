@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:just_editor_core/graph.dart';
 import 'package:just_editor_core/host.dart';
 
 Widget _host(Widget child, {double width = 400}) => MaterialApp(
@@ -183,6 +184,62 @@ void main() {
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.delete);
     expect(heard, [LogicalKeyboardKey.delete]);
+  });
+
+  testWidgets('a canvas pressed in a workspace keeps the keys it uses', (
+    tester,
+  ) async {
+    final heard = <LogicalKeyboardKey>[];
+    var deleted = 0;
+    await tester.pumpWidget(
+      _host(
+        WorkspaceKeyScope(
+          onKey: (event) {
+            if (event is KeyDownEvent) heard.add(event.logicalKey);
+            return KeyEventResult.handled;
+          },
+          child: Column(
+            children: [
+              SizedBox(
+                height: 200,
+                child: GraphCanvas(
+                  controller: GraphViewController(),
+                  nodes: const [
+                    GraphNode(
+                      id: 'a',
+                      rect: Rect.fromLTWH(20, 20, 80, 40),
+                      child: SizedBox.expand(key: ValueKey('node')),
+                    ),
+                  ],
+                  onDelete: () => deleted++,
+                ),
+              ),
+              const ColoredBox(
+                key: ValueKey('elsewhere'),
+                color: Color(0x00000000),
+                child: SizedBox(width: 300, height: 50),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('node')));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+    expect(deleted, 1);
+    expect(heard, isEmpty);
+    // What it has no use for reaches the workspace.
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
+    expect(heard, [LogicalKeyboardKey.keyQ]);
+
+    // A press elsewhere hands the keyboard back.
+    await tester.tap(find.byKey(const ValueKey('elsewhere')));
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+    expect(deleted, 1);
+    expect(heard, [LogicalKeyboardKey.keyQ, LogicalKeyboardKey.delete]);
   });
 
   testWidgets('a toggle switches, and says what it switches', (tester) async {

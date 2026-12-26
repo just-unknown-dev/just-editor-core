@@ -3,6 +3,8 @@
 /// rather than separate programs that happen to open from it.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -311,7 +313,20 @@ class _WorkspaceKeyScopeState extends State<WorkspaceKeyScope> {
       // A field takes the focus itself on this same press; anything else
       // hands it back to the workspace.
       if (!WorkspaceKeyScope.isTyping) {
-        _node.requestFocus();
+        // Unless what was pressed took it on this press, as a graph's
+        // canvas does for its own keys: those it leaves reach the
+        // workspace from there. A focus asked for shows only once the press
+        // has been handed to everyone under it.
+        final before = FocusManager.instance.primaryFocus;
+        scheduleMicrotask(() {
+          if (!mounted) return;
+          final now = FocusManager.instance.primaryFocus;
+          final taken =
+              !identical(now, before) &&
+              now is! FocusScopeNode &&
+              (now?.ancestors.contains(_node) ?? false);
+          if (!taken) _node.requestFocus();
+        });
         return;
       }
       // Pressed while typing: the field lets go of the keyboard only after

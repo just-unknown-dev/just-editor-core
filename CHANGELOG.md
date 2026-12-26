@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `WorkspaceKeyScope` took the keyboard from a `GraphCanvas` on every press, so the canvas never heard its own keys: copy, paste, duplicate, F and A to frame, Space to pan. What takes the keyboard on a press now keeps it, and the workspace hears the keys it leaves.
+
 ## 0.2.0
 
 A graph canvas for node editors, first for the Animator (`just_animator_editor`). Additive: nothing that was there changes. Needs just_game_engine_formats ^0.4.0.

@@ -553,6 +553,18 @@ const Encoding _systemEncoding = utf8;
 ImageProvider fileImage(String path, {Object? version, double scale = 1}) =>
     _NoFileImage(path);
 
+/// A connection both ends send messages over. None opens on the web.
+abstract class WebSocket implements Stream<dynamic> {
+  /// Opens one to [url]: throws on the web.
+  static Future<WebSocket> connect(String url) => _unsupported('WebSocket');
+
+  /// Sends [data].
+  void add(dynamic data);
+
+  /// Ends it.
+  Future<dynamic> close([int? code, String? reason]);
+}
+
 @immutable
 final class _NoFileImage extends ImageProvider<_NoFileImage> {
   const _NoFileImage(this.path);

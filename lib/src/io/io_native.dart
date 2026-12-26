@@ -21,6 +21,7 @@ export 'dart:io'
         Process,
         ProcessResult,
         RandomAccessFile,
+        WebSocket,
         pid;
 
 /// The picture in the file at [path], for an [Image].

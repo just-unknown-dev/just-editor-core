@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Added
+
+- **Several entities edited at once.** `buildSharedSections` makes one card per component that all of them have; an edit is made on each, and is one undo step (`SharedFieldCommand`). Only what was edited changes: a new X leaves each its own Y, a tag added joins its own tags. A field they differ in is marked, and the mark gives the first one's value to all. `DefinitionSection.others`, `AddComponentPicker.others` and `EditorSceneState.selectedEntities` are what it is made of.
+- `SceneTreeIndex`, given to `SceneTreeModel.build`: what hangs under what is kept while the world's structure stands still. In a level of 10,000 entities a row opens in 0.02 ms (it was 2.3 ms).
+
+### Changed
+
+- Picking a detailed model by its triangles looks only at those near the ray: 0.01 ms for a model of 200,000 triangles (it was 1.6 ms).
+- `RayEntityPicker` takes `where`, asked only of what is under the pointer, where a list of what may be picked was made of the whole level first.
+
 ### Fixed
 
 - `WorkspaceKeyScope` took the keyboard from a `GraphCanvas` on every press, so the canvas never heard its own keys: copy, paste, duplicate, F and A to frame, Space to pan. What takes the keyboard on a press now keeps it, and the workspace hears the keys it leaves.

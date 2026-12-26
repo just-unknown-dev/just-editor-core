@@ -2,8 +2,12 @@ import 'dart:math' as math;
 
 import 'package:just_game_engine/just_game_engine.dart' as jge;
 
+import 'triangle_tree.dart';
+
 /// Rays against triangle lists: what a pick test that knows an entity's
-/// real shape — a model's mesh, a 3-D shape's — measures with.
+/// real shape — a model's mesh, a 3-D shape's — measures with. A long list
+/// is put in boxes the first time a ray meets it ([TriangleTree]), so hand
+/// in the same lists each time and don't change them.
 abstract final class RayTriangles {
   /// How far along the ray from [origin] in [direction] the first of
   /// [geometry]'s triangles is (either side facing), in units of
@@ -23,9 +27,11 @@ abstract final class RayTriangles {
     jge.Vector3 direction,
   ) {
     final p = geometry.positions, idx = geometry.indices;
-    double? best;
+    var best = double.infinity;
+    var bestTriangle = -1;
     var bx = 0.0, by = 0.0, bz = 0.0;
-    for (var i = 0; i + 2 < idx.length; i += 3) {
+    double test(int triangle) {
+      final i = triangle * 3;
       final a = idx[i] * 3, b = idx[i + 1] * 3, c = idx[i + 2] * 3;
       // Möller–Trumbore.
       final e1x = p[b] - p[a],
@@ -38,28 +44,40 @@ abstract final class RayTriangles {
       final py = direction.z * e2x - direction.x * e2z;
       final pz = direction.x * e2y - direction.y * e2x;
       final det = e1x * px + e1y * py + e1z * pz;
-      if (det.abs() < 1e-12) continue;
+      if (det.abs() < 1e-12) return best;
       final inv = 1 / det;
       final tx = origin.x - p[a],
           ty = origin.y - p[a + 1],
           tz = origin.z - p[a + 2];
       final u = (tx * px + ty * py + tz * pz) * inv;
-      if (u < 0 || u > 1) continue;
+      if (u < 0 || u > 1) return best;
       final qx = ty * e1z - tz * e1y,
           qy = tz * e1x - tx * e1z,
           qz = tx * e1y - ty * e1x;
       final v = (direction.x * qx + direction.y * qy + direction.z * qz) * inv;
-      if (v < 0 || u + v > 1) continue;
+      if (v < 0 || u + v > 1) return best;
       final t = (e2x * qx + e2y * qy + e2z * qz) * inv;
-      if (t < 0) continue;
-      if (best == null || t < best) {
+      if (t < 0) return best;
+      // Of two as near (an edge they share), the first in the list.
+      if (t < best || (t == best && triangle < bestTriangle)) {
         best = t;
+        bestTriangle = triangle;
         bx = e1y * e2z - e1z * e2y;
         by = e1z * e2x - e1x * e2z;
         bz = e1x * e2y - e1y * e2x;
       }
+      return best;
     }
-    if (best == null) return null;
+
+    final tree = TriangleTree.of(geometry);
+    if (tree != null) {
+      tree.along(origin, direction, test);
+    } else {
+      for (var i = 0; i < geometry.triangleCount; i++) {
+        test(i);
+      }
+    }
+    if (bestTriangle < 0) return null;
     final length = math.sqrt(bx * bx + by * by + bz * bz);
     final normal = length < 1e-12
         ? jge.Vector3(0, -1, 0)

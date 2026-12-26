@@ -285,4 +285,40 @@ void main() {
     expect(tree.length, 2);
     expect(SceneTree.empty.isEmpty, isTrue);
   });
+
+  test('a kept index shows every change a new one would', () {
+    final index = SceneTreeIndex();
+    final a = node('A'), b = node('B');
+    final one = node('One', under: a), two = node('Two', under: a);
+    var order = [a.id, b.id];
+    void same(String after) {
+      SceneTree of(SceneTreeIndex? index) => SceneTreeModel.build(
+        world: world,
+        rootOrder: order,
+        expanded: {for (final e in world.entities) e.id},
+        index: index,
+      );
+      expect('${of(index).rows}', '${of(null).rows}', reason: after);
+    }
+
+    same('at first');
+    same('again');
+    node('Three', under: b);
+    same('one made');
+    two.getComponent<ParentComponent>()!.parentId = b.id;
+    same('one moved to another parent');
+    world.destroyEntity(one);
+    same('one gone');
+    b.getComponent<ChildrenComponent>()!.childIds.sort(
+      (x, y) => y.compareTo(x),
+    );
+    world.transformHierarchy.adopt(two);
+    same('put in another order');
+    order = [b.id, a.id];
+    same('the top level in another order');
+    a.addComponent(GeneratedEntityComponent());
+    same('one made by a system');
+    b.name = 'Renamed';
+    same('one renamed');
+  });
 }

@@ -117,6 +117,16 @@ class EditorSceneState {
   /// `true` when two or more entities are selected simultaneously.
   bool get hasMultiSelection => multiSelectedIds.value.length > 1;
 
+  /// Everything selected, the primary ([selectedEntity]) first.
+  List<Entity> get selectedEntities {
+    final primary = selectedEntity.value;
+    return [
+      ?primary,
+      for (final entity in _multiSelectedEntities.values)
+        if (!identical(entity, primary) && entity.isAlive) entity,
+    ];
+  }
+
   /// Whether [id] is in the selection ([multiSelectedIds]), the primary
   /// included.
   bool isInMultiSelection(EntityId id) => multiSelectedIds.value.contains(id);

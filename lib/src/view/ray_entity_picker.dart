@@ -63,10 +63,18 @@ final class SurfacePoint {
 /// (`ComponentExtent.boundsInto`) placed by its transform; with none, a
 /// half-metre cube at its position.
 class RayEntityPicker implements EntityPicker {
-  /// A picker refining box hits with [tests].
-  RayEntityPicker({List<EntityRayTest> Function()? tests}) : _tests = tests;
+  /// A picker refining box hits with [tests], of what [where] passes.
+  RayEntityPicker({List<EntityRayTest> Function()? tests, this.where})
+    : _tests = tests;
 
   final List<EntityRayTest> Function()? _tests;
+
+  /// What may be picked; everything when null. Asked only about what is
+  /// under the pointer, so in a big level it costs less here than left out
+  /// of the candidates beforehand.
+  final bool Function(jge.Entity entity)? where;
+
+  bool _may(jge.Entity entity) => where?.call(entity) ?? true;
 
   final jge.Ray3D _ray = jge.Ray3D();
   final jge.Aabb3 _box = jge.Aabb3();
@@ -82,7 +90,7 @@ class RayEntityPicker implements EntityPicker {
     for (final entity in candidates) {
       if (!boundsOf(entity, _box)) continue;
       final t = _ray.intersectAabb(_box);
-      if (t != null) hits.add((t, entity, _volumeOf(_box)));
+      if (t != null && _may(entity)) hits.add((t, entity, _volumeOf(_box)));
     }
     if (hits.isEmpty) return null;
     hits.sort((a, b) => a.$1.compareTo(b.$1));
@@ -145,10 +153,11 @@ class RayEntityPicker implements EntityPicker {
   SurfacePoint? placementAlong(jge.Ray3D ray, Iterable<jge.Entity> candidates) {
     final hits = <(double, jge.Entity, jge.Aabb3)>[];
     for (final entity in candidates) {
-      final box = jge.Aabb3();
-      if (!boundsOf(entity, box)) continue;
-      final t = ray.intersectAabb(box);
-      if (t != null && t >= 0) hits.add((t, entity, box));
+      if (!boundsOf(entity, _box)) continue;
+      final t = ray.intersectAabb(_box);
+      if (t != null && t >= 0 && _may(entity)) {
+        hits.add((t, entity, jge.Aabb3.copy(_box)));
+      }
     }
     if (hits.isEmpty) return null;
     hits.sort((a, b) => a.$1.compareTo(b.$1));
@@ -222,7 +231,9 @@ class RayEntityPicker implements EntityPicker {
       if (!boundsOf(entity, _box)) continue;
       _box.centerInto(centre);
       final at = view.projectToScreen(centre);
-      if (at != null && screenRect.contains(at)) out.add(entity);
+      if (at != null && screenRect.contains(at) && _may(entity)) {
+        out.add(entity);
+      }
     }
     return out;
   }

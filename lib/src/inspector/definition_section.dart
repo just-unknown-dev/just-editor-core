@@ -13,6 +13,7 @@ import '../history/entity_commands.dart';
 import '../history/editor_history.dart';
 import 'component_extras.dart';
 import 'component_reorder.dart';
+import 'field_carry.dart';
 import 'field_editor.dart';
 import 'rows/number_field_rows.dart';
 import 'live_preview.dart';
@@ -198,6 +199,7 @@ class DefinitionSection extends StatelessWidget {
     required this.onDelete,
     required this.onChanged,
     this.entity,
+    this.others = const [],
     this.history,
     this.sceneState,
     this.world,
@@ -207,6 +209,12 @@ class DefinitionSection extends StatelessWidget {
 
   /// Whose component this is; with it, fields get a timeline key button.
   final jge.Entity? entity;
+
+  /// The same component of the other entities selected with [entity]: an
+  /// edit is made on each of them too, and a field they have another value
+  /// of is marked. What modules add to the card — its actions, sections of
+  /// their own — works on one component, and is left out.
+  final List<({jge.Entity entity, jge.Component component})> others;
 
   /// Its place among the entity's components: with it, the header has a
   /// grip to drag the card by and a ⋮ menu to move it. Null for a card
@@ -274,9 +282,14 @@ class DefinitionSection extends StatelessWidget {
 
   Widget _card(BuildContext context, bool collapsed) {
     final accent = hints.accentColor;
-    final actions = extras?.actions ?? const <InspectorAction>[];
-    final section = extras?.section;
-    final summary = collapsed ? extras?.summary?.call(component) : null;
+    final alone = others.isEmpty;
+    final actions = alone
+        ? extras?.actions ?? const <InspectorAction>[]
+        : const <InspectorAction>[];
+    final section = alone ? extras?.section : null;
+    final summary = collapsed && alone
+        ? extras?.summary?.call(component)
+        : null;
     final title = hints.name ?? definition.type;
     return Container(
       decoration: BoxDecoration(
@@ -433,7 +446,8 @@ class DefinitionSection extends StatelessWidget {
       );
       out.add(_groupHeader(entry.key, folded, fields.length));
       if (folded) continue;
-      if (extras?.groupLeading[entry.key] case final leading?) {
+      if (extras?.groupLeading[entry.key] case final leading?
+          when others.isEmpty) {
         out.add(
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
@@ -516,12 +530,126 @@ class DefinitionSection extends StatelessWidget {
       out.add(
         Padding(
           padding: const EdgeInsets.only(bottom: 6),
-          child: _withAccessories(row, together.$2),
+          child: others.isEmpty
+              ? _withAccessories(row, together.$2)
+              : _withMark(row, together.$2),
         ),
       );
     }
     return out;
   }
+
+  /// [row] with a mark after it when the entities edited together don't all
+  /// have the same in [fields]. A press on it gives the first's to all.
+  Widget _withMark(Widget row, List<jge.FieldDefinition> fields) {
+    final differ = [
+      for (final field in fields)
+        if (field.write != null && _differs(field)) field,
+    ];
+    if (differ.isEmpty) return row;
+    final whose = entity?.name ?? 'the first';
+    return Row(
+      children: [
+        Expanded(child: row),
+        EditorIconButton(
+          icon: Icons.call_split_rounded,
+          color: EditorTheme.warning,
+          tooltip:
+              'They differ here; this is $whose\'s. '
+              'Press to give it to all ${others.length + 1}.',
+          onTap: () {
+            (history ?? scope.history).breakMerge();
+            for (final field in differ) {
+              final value = _savedValue(field, field.read(component));
+              if (!value.ok) continue;
+              _record(field, [
+                for (final other in others)
+                  _command(
+                    field,
+                    other.entity,
+                    other.component,
+                    _savedValue(field, field.read(other.component)).json,
+                    value.json,
+                  ),
+              ]);
+            }
+            onChanged();
+          },
+        ),
+      ],
+    );
+  }
+
+  /// Whether any of [others] has another value of [field].
+  bool _differs(jge.FieldDefinition field) {
+    final mine = field.read(component);
+    ({bool ok, Object? json})? saved;
+    for (final other in others) {
+      final theirs = field.read(other.component);
+      // Told apart as saved, where they aren't plainly the same.
+      if (identical(mine, theirs) || mine == theirs) continue;
+      saved ??= _savedValue(field, mine);
+      final its = _savedValue(field, theirs);
+      if (saved.ok != its.ok || !sameSaved(saved.json, its.json)) return true;
+    }
+    return false;
+  }
+
+  /// Records an edit of [field] made of [parts], on one or on several.
+  void _record(jge.FieldDefinition field, List<ComponentFieldCommand> parts) =>
+      (history ?? scope.history).push(
+        parts.length == 1 && others.isEmpty
+            ? parts.single
+            : SharedFieldCommand(label: parts.first.label, parts: parts),
+      );
+
+  /// The edit of [field] on [on]'s component [of], as saved.
+  ComponentFieldCommand _command(
+    jge.FieldDefinition field,
+    jge.Entity? on,
+    jge.Component of,
+    Object? before,
+    Object? after,
+  ) => ComponentFieldCommand(
+    label: _labelOf(field),
+    component: of,
+    // What keeps two fields with one label two undo steps.
+    field: field.name,
+    entity: on,
+    write: (c, v) => field.decodeInto(c, v),
+    before: before,
+    after: after,
+    // The state this section edits, not always the scene's: the refresh on
+    // undo has to reach whoever shows it.
+    sceneState: sceneState ?? scope.sceneState,
+  );
+
+  /// What an undo step of [field] is called.
+  String _labelOf(jge.FieldDefinition field) {
+    final name = _editedName(
+      field,
+      hints.fields[field.name] ?? const jge.FieldHint(),
+    );
+    return others.isEmpty
+        ? 'Change $name'
+        : 'Change $name of ${others.length + 1} entities';
+  }
+
+  /// What each of [others] has in [field] when the edit that takes it from
+  /// [before] to [after] here is made on them too, all as saved.
+  List<Object?> _carried(
+    jge.FieldDefinition field,
+    Object? before,
+    Object? after,
+  ) => [
+    for (final other in others)
+      carryEdit(
+        before,
+        after,
+        _savedValue(field, field.read(other.component)).json,
+        asTags: isTagList(field),
+      ),
+  ];
 
   /// [row] with what the modules' [FieldAccessory]s put after it for
   /// [fields] — the timeline's key button, while a timeline is open that
@@ -660,9 +788,27 @@ class DefinitionSection extends StatelessWidget {
           : LivePreview(
               // A copy, not the live object: what is put back when the
               // preview ends must not be what the preview changed.
-              read: () => _detached(field, field.read(component)),
+              read: () {
+                final mine = _detached(field, field.read(component));
+                if (others.isEmpty) return mine;
+                return _Each(mine, [
+                  for (final other in others)
+                    _savedValue(field, field.read(other.component)).json,
+                ]);
+              },
               write: (v) {
-                field.write!(component, v);
+                final all = switch (v) {
+                  _Each(:final others) => others,
+                  _ => _carried(
+                    field,
+                    _savedValue(field, field.read(component)).json,
+                    _savedValue(field, v).json,
+                  ),
+                };
+                field.write!(component, v is _Each ? v.mine : v);
+                for (final (i, other) in others.indexed) {
+                  field.decodeInto(other.component, all[i]);
+                }
                 (sceneState ?? scope.sceneState).refresh();
               },
               scope: scope,
@@ -681,27 +827,47 @@ class DefinitionSection extends StatelessWidget {
         // other edit. `ComponentFieldCommand` merges consecutive writes to
         // the same field, which is what makes a scrub one undo step
         // instead of one per pixel; a press in the card starts a new one.
-        (history ?? scope.history).push(
-          ComponentFieldCommand(
-            label: 'Change ${_editedName(field, hint)}',
-            component: component,
-            // What keeps two fields with one label two undo steps.
-            field: field.name,
-            entity: entity,
-            write: asSaved
-                ? (c, v) => field.decodeInto(c, v)
-                : (c, v) => write(c, v),
-            before: asSaved ? before.json : field.read(component),
-            after: asSaved ? after.json : next,
-            // The state this section edits, not always the scene's: the
-            // refresh on undo has to reach whoever shows it.
-            sceneState: sceneState ?? scope.sceneState,
-          ),
-        );
+        _record(field, [
+          if (asSaved)
+            _command(field, entity, component, before.json, after.json)
+          else
+            ComponentFieldCommand(
+              label: _labelOf(field),
+              component: component,
+              field: field.name,
+              entity: entity,
+              write: write,
+              before: field.read(component),
+              after: next,
+              sceneState: sceneState ?? scope.sceneState,
+            ),
+          if (asSaved)
+            for (final (i, value) in _carried(
+              field,
+              before.json,
+              after.json,
+            ).indexed)
+              _command(
+                field,
+                others[i].entity,
+                others[i].component,
+                _savedValue(field, field.read(others[i].component)).json,
+                value,
+              ),
+        ]);
         onChanged();
       },
     );
   }
+}
+
+/// A field's value here and, as saved, on each of the others: what a
+/// preview puts back.
+final class _Each {
+  const _Each(this.mine, this.others);
+
+  final Object? mine;
+  final List<Object?> others;
 }
 
 /// [value] as [field] saves it, deep-copied — nothing in it is shared with

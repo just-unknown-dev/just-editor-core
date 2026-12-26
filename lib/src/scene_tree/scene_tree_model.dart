@@ -5,6 +5,7 @@
 /// widget in sight, and the panel is left to draw a flat list.
 library;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:just_game_engine/just_game_engine.dart' as jge;
 
 /// What the tree is narrowed to.
@@ -73,18 +74,36 @@ class TreeFilter {
   );
 
   /// Whether [entity] is one of the things being looked for.
-  bool matches(jge.Entity entity, {Set<jge.EntityId> withProblems = const {}}) {
+  bool matches(
+    jge.Entity entity, {
+    Set<jge.EntityId> withProblems = const {},
+  }) => _matches(entity, withProblems, {}, {});
+
+  /// [matches], with what each component type's name answered kept in
+  /// [byText] and [byType]: a level has thousands of entities of a few
+  /// types.
+  bool _matches(
+    jge.Entity entity,
+    Set<jge.EntityId> withProblems,
+    Map<Type, bool> byText,
+    Map<Type, bool> byType,
+  ) {
     final wanted = text.trim().toLowerCase();
     if (wanted.isNotEmpty) {
-      final name = (entity.name ?? '').toLowerCase();
       final byComponent = entity.components.any(
-        (c) => c.runtimeType.toString().toLowerCase().contains(wanted),
+        (c) => byText[c.runtimeType] ??= c.runtimeType
+            .toString()
+            .toLowerCase()
+            .contains(wanted),
       );
-      if (!name.contains(wanted) && !byComponent) return false;
+      if (!byComponent && !(entity.name ?? '').toLowerCase().contains(wanted)) {
+        return false;
+      }
     }
     if (componentType.isNotEmpty) {
       final has = entity.components.any(
-        (c) => c.runtimeType.toString() == componentType,
+        (c) =>
+            byType[c.runtimeType] ??= c.runtimeType.toString() == componentType,
       );
       if (!has) return false;
     }
@@ -199,25 +218,31 @@ class SceneTree {
   static const SceneTree empty = SceneTree(rows: []);
 }
 
-/// Works out the scene tree's rows from a world: [build].
-abstract final class SceneTreeModel {
-  /// The rows for [world].
-  ///
-  /// [rootOrder] is the order the scene's top level is in — the world
-  /// keeps none. [expanded] is which rows are open; under a filter
-  /// everything is open, because hiding a match inside a shut parent is
-  /// the one thing a search must not do. [authored] is what existed when
-  /// play began: anything else is the running game's and is shown apart.
-  static SceneTree build({
-    required jge.World world,
-    required List<jge.EntityId> rootOrder,
-    required Set<jge.EntityId> expanded,
-    TreeFilter filter = TreeFilter.none,
-    Set<jge.EntityId>? authored,
-    Set<jge.EntityId> withProblems = const {},
-    jge.LevelMapData? Function(jge.Entity entity)? mapOf,
-    Set<(jge.EntityId, int)> expandedLayers = const {},
-  }) {
+/// What hangs under what in a level, kept from one look to the next: opening
+/// a row or typing in the search doesn't walk every entity again. Worked
+/// out anew when the world's structure ([jge.World.structureVersion]) or
+/// the order of its top level has changed.
+final class SceneTreeIndex {
+  jge.World? _world;
+  int _version = -1;
+  List<jge.EntityId> _order = const [];
+  _Hung? _hung;
+
+  _Hung _of(jge.World world, List<jge.EntityId> rootOrder) {
+    final known = _hung;
+    if (known != null &&
+        identical(world, _world) &&
+        world.structureVersion == _version &&
+        listEquals(rootOrder, _order)) {
+      return known;
+    }
+    _world = world;
+    _version = world.structureVersion;
+    _order = List.of(rootOrder);
+    return _hung = _workOut(world, rootOrder);
+  }
+
+  static _Hung _workOut(jge.World world, List<jge.EntityId> rootOrder) {
     final live = {
       for (final entity in world.entities)
         // Alive, not enabled: an entity switched off is still part of
@@ -271,6 +296,44 @@ abstract final class SceneTreeModel {
       if (claimed.contains(entity.id)) continue;
       if (rooted.add(entity.id)) roots.add(entity);
     }
+    return (live: live, childrenOf: childrenOf, roots: roots);
+  }
+}
+
+/// The entities a tree lists, by id; what is under each, in order; and its
+/// top level.
+typedef _Hung = ({
+  Map<jge.EntityId, jge.Entity> live,
+  Map<jge.EntityId, List<jge.Entity>> childrenOf,
+  List<jge.Entity> roots,
+});
+
+/// Works out the scene tree's rows from a world: [build].
+abstract final class SceneTreeModel {
+  /// The rows for [world].
+  ///
+  /// [rootOrder] is the order the scene's top level is in — the world
+  /// keeps none. [expanded] is which rows are open; under a filter
+  /// everything is open, because hiding a match inside a shut parent is
+  /// the one thing a search must not do. [authored] is what existed when
+  /// play began: anything else is the running game's and is shown apart.
+  /// [index] keeps what hangs under what for the next time: hand the same
+  /// one in each time.
+  static SceneTree build({
+    required jge.World world,
+    required List<jge.EntityId> rootOrder,
+    required Set<jge.EntityId> expanded,
+    TreeFilter filter = TreeFilter.none,
+    Set<jge.EntityId>? authored,
+    Set<jge.EntityId> withProblems = const {},
+    jge.LevelMapData? Function(jge.Entity entity)? mapOf,
+    Set<(jge.EntityId, int)> expandedLayers = const {},
+    SceneTreeIndex? index,
+  }) {
+    final (:live, :childrenOf, :roots) = (index ?? SceneTreeIndex())._of(
+      world,
+      rootOrder,
+    );
 
     final filtering = !filter.isEmpty;
     // A map's layers answer only to the words searched for.
@@ -285,10 +348,13 @@ abstract final class SceneTreeModel {
         itemsFiltered &&
         words.isNotEmpty &&
         l.name.toLowerCase().contains(words);
-    final matches = <jge.EntityId>{};
+    // What was looked for, and that with what holds it up.
+    final found = <jge.EntityId>{}, matches = <jge.EntityId>{};
     if (filtering) {
+      final byText = <Type, bool>{}, byType = <Type, bool>{};
       for (final entity in live.values) {
-        if (filter.matches(entity, withProblems: withProblems)) {
+        if (filter._matches(entity, withProblems, byText, byType)) {
+          found.add(entity.id);
           matches.add(entity.id);
         } else if (mapOf?.call(entity)?.layers.any(layerNamed) ?? false) {
           matches.add(entity.id);
@@ -350,8 +416,7 @@ abstract final class SceneTreeModel {
           depth: depth,
           hasChildren: shown.isNotEmpty || layers.isNotEmpty,
           isExpanded: isExpanded,
-          isMatch:
-              !filtering || filter.matches(entity, withProblems: withProblems),
+          isMatch: !filtering || found.contains(entity.id),
           isRuntime: runtime,
         ),
       );

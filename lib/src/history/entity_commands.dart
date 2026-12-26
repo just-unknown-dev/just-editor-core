@@ -802,11 +802,16 @@ class ComponentFieldCommand extends EditorCommand {
   /// edits apart.
   @override
   bool mergeWith(EditorCommand next) {
-    if (next is! ComponentFieldCommand) return false;
+    if (next is! ComponentFieldCommand || !_continues(next)) return false;
+    after = next.after;
+    return true;
+  }
+
+  /// Whether [next] edits what this did, once more.
+  bool _continues(ComponentFieldCommand next) {
     if (next.field != field || next.label != label) return false;
     final mine = entity, theirs = next.entity;
-    final same =
-        identical(next.component, component) ||
+    return identical(next.component, component) ||
         (mine != null &&
             theirs != null &&
             next.component.componentType == component.componentType &&
@@ -814,8 +819,47 @@ class ComponentFieldCommand extends EditorCommand {
               sceneState.liveEntity(theirs),
               sceneState.liveEntity(mine),
             ));
-    if (!same) return false;
-    after = next.after;
+  }
+}
+
+/// One field edited on several entities' components at once, undone as one
+/// step. Like [ComponentFieldCommand], a drag's many edits fold into one.
+class SharedFieldCommand extends EditorCommand {
+  SharedFieldCommand({required this.label, required this.parts});
+
+  @override
+  final String label;
+
+  /// The edit of each component.
+  final List<ComponentFieldCommand> parts;
+
+  @override
+  void redo() {
+    for (final part in parts) {
+      part.redo();
+    }
+  }
+
+  @override
+  void undo() {
+    for (final part in parts.reversed) {
+      part.undo();
+    }
+  }
+
+  @override
+  bool mergeWith(EditorCommand next) {
+    if (next is! SharedFieldCommand ||
+        next.label != label ||
+        next.parts.length != parts.length) {
+      return false;
+    }
+    for (final (i, part) in parts.indexed) {
+      if (!part._continues(next.parts[i])) return false;
+    }
+    for (final (i, part) in parts.indexed) {
+      part.after = next.parts[i].after;
+    }
     return true;
   }
 }

@@ -22,11 +22,16 @@ class AddComponentPicker extends StatefulWidget {
     required this.sceneState,
     required this.scope,
     this.history,
+    this.others = const [],
   });
 
   /// The entity a component is added to. Entries whose component type it
   /// already holds cannot be picked: adding one would replace it.
   final Entity entity;
+
+  /// The other entities selected with [entity]: what is picked is added to
+  /// each that has nothing of its type, as one undo step.
+  final List<Entity> others;
 
   /// What can be added: the scope's definitions.
   final EditorScope scope;
@@ -117,12 +122,24 @@ class _AddComponentPickerState extends State<AddComponentPicker>
 
   void _addComponent(ComponentEntry entry) {
     // Through the history, so an added component can be undone.
+    final type = _typeOf(entry);
+    final adds = [
+      for (final entity in [widget.entity, ...widget.others])
+        if (widget.others.isEmpty || !entity.hasComponentByType(type!))
+          AddComponentCommand(
+            entity: entity,
+            component: entry.factory(),
+            sceneState: widget.sceneState,
+          ),
+    ];
+    if (adds.isEmpty) return;
     (widget.history ?? widget.scope.history).push(
-      AddComponentCommand(
-        entity: widget.entity,
-        component: entry.factory(),
-        sceneState: widget.sceneState,
-      ),
+      adds.length == 1
+          ? adds.single
+          : CompositeCommand(
+              label: 'Add ${entry.name} to ${adds.length} entities',
+              commands: adds,
+            ),
     );
     _toggle();
   }
@@ -133,7 +150,9 @@ class _AddComponentPickerState extends State<AddComponentPicker>
   /// a Rectangle would replace it. Compared by type, not by class name.
   bool _addable(ComponentEntry entry) {
     final type = _typeOf(entry);
-    return type != null && !widget.entity.hasComponentByType(type);
+    return type != null &&
+        (!widget.entity.hasComponentByType(type) ||
+            widget.others.any((e) => !e.hasComponentByType(type)));
   }
 
   /// Enter in the search: the first match that can be added.

@@ -18,4 +18,5 @@ export 'rows/number_field_rows.dart';
 export 'rows/offset_list_field_row.dart';
 export 'rows/text_field_rows.dart';
 export 'scope_inspector.dart';
+export 'shared_sections.dart';
 export 'shape_paint_selection.dart';

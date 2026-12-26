@@ -472,8 +472,40 @@ class AssetIndex {
     return path;
   }
 
-  /// Renames [path] to [newName] in the same folder. Throws
-  /// [FileSystemException] when the name is taken or not a name.
+  /// What a file kept beside another and named after it ends in: its import
+  /// settings and its cooked copy. They go where the file goes.
+  static const List<String> companionEndings = [
+    '.import.json',
+    '.jmodel',
+    '.ktx2',
+  ];
+
+  /// The files kept for the file at [path] ([companionEndings]).
+  List<String> companionsOf(String path) => [
+    for (final ending in companionEndings)
+      if (File(absolute('$path$ending')).existsSync()) '$path$ending',
+  ];
+
+  // What [path] has kept for it, done the same to for [target]. One that is
+  // in the way there — left by a file since gone — stays, and so does ours.
+  Future<void> _withCompanions(
+    String path,
+    String target,
+    Future<void> Function(String from, String to) act,
+  ) async {
+    for (final from in companionsOf(path)) {
+      final to = '$target${from.substring(path.length)}';
+      try {
+        await act(absolute(from), absolute(to));
+      } on FileSystemException catch (e) {
+        debugPrint('$from stays where it is: ${e.message}');
+      }
+    }
+  }
+
+  /// Renames [path] to [newName] in the same folder, and what is kept for
+  /// it with it ([companionsOf]). Throws [FileSystemException] when the
+  /// name is taken or not a name.
   ///
   /// A change of letter case only (`hero.png` to `Hero.png`) is a rename
   /// too, also where the file system folds case (Windows, macOS) and the
@@ -497,12 +529,14 @@ class AssetIndex {
       throw FileSystemException('There is already a "$name" here', target);
     }
     await ProjectFiles.rename(absolute(path), absolute(target));
+    await _withCompanions(path, target, ProjectFiles.rename);
     await scan();
     return target;
   }
 
   /// Copies the file at [path] beside it as `name copy.ext` — or a free
-  /// variant of that ([freeName]) — rescans, and returns the copy's path.
+  /// variant of that ([freeName]) — with what is kept for it
+  /// ([companionsOf]), rescans, and returns the copy's path.
   /// Throws [FileSystemException] for an installed package's file.
   Future<String> duplicate(String path) async {
     _movable(path);
@@ -514,11 +548,15 @@ class AssetIndex {
         : '${name.substring(0, dot)} copy${name.substring(dot)}';
     final target = _join(parent, freeName(parent, copyName));
     await File(absolute(path)).copy(absolute(target));
+    await _withCompanions(path, target, (from, to) async {
+      if (!await File(to).exists()) await File(from).copy(to);
+    });
     await scan();
     return target;
   }
 
-  /// Moves [path] into the project's trash folder rather than deleting it.
+  /// Moves [path], and what is kept for it ([companionsOf]), into the
+  /// project's trash folder rather than deleting it.
   /// The result restores it.
   Future<TrashedAsset> trash(String path) async {
     _movable(path);
@@ -529,6 +567,7 @@ class AssetIndex {
     isDir
         ? await Directory(absolute(path)).rename(absolute(kept))
         : await File(absolute(path)).rename(absolute(kept));
+    if (!isDir) await _withCompanions(path, kept, ProjectFiles.rename);
     await scan();
     return TrashedAsset._(this, path, kept, isDir);
   }
@@ -612,6 +651,9 @@ class TrashedAsset {
             _index.absolute(_keptAt),
           ).rename(_index.absolute(target))
         : await File(_index.absolute(_keptAt)).rename(_index.absolute(target));
+    if (!_isDir) {
+      await _index._withCompanions(_keptAt, target, ProjectFiles.rename);
+    }
     await _index.scan();
     return target;
   }

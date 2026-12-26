@@ -8,6 +8,7 @@ export 'editor_module.dart';
 export 'face_handles.dart';
 export 'handle_drag_session.dart';
 export 'hex_grid_module.dart';
+export 'import_settings_window.dart';
 export 'level_aids.dart';
 export 'module_failure_reporter.dart';
 export 'module_registry.dart';

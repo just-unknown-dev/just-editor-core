@@ -125,6 +125,33 @@ void main() {
     expect(exists('assets/audio 2/jump.wav'), isTrue);
   });
 
+  test('what is kept for a file goes where it goes', () async {
+    File at(String path) => File('${dir.path}/$path');
+    const jump = 'assets/audio/jump.wav';
+    at('$jump.import.json').writeAsStringSync('{"mono": true}');
+    // Named alike, but a file of its own.
+    at('$jump.notes.json').writeAsStringSync('{}');
+    await index.scan();
+
+    final copy = await index.duplicate(jump);
+    expect(index.companionsOf(copy), ['$copy.import.json']);
+    final leap = await index.rename(jump, 'leap.wav');
+    expect(index.companionsOf(jump), isEmpty);
+    expect(at('$leap.import.json').readAsStringSync(), '{"mono": true}');
+    expect(at('$jump.notes.json').existsSync(), isTrue);
+
+    final trashed = await index.trash(leap);
+    expect(index.companionsOf(leap), isEmpty);
+    expect(await trashed.restore(), leap);
+    expect(index.companionsOf(leap), ['$leap.import.json']);
+
+    // Settings left where it goes, by a file since gone, are not replaced.
+    at('assets/audio/hop.wav.import.json').writeAsStringSync('{}');
+    final hop = await index.rename(leap, 'hop.wav');
+    expect(at('$hop.import.json').readAsStringSync(), '{}');
+    expect(at('$leap.import.json').existsSync(), isTrue);
+  });
+
   test('references are whole paths, and follow a rename', () async {
     expect(await AssetReferences.find(index, 'assets/sprites/hero.png'), [
       'assets/scenes/level_01.scene.json',

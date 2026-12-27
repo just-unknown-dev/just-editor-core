@@ -27,8 +27,9 @@ import 'graph_view_controller.dart';
 /// - Click a link to select it. Right-click anything (or nothing) for
 ///   [onContextMenu]; double-click for [onDoubleTap].
 /// - A link is a straight arrow between two nodes' edges (Unity's state
-///   machines), or a wire from pin to pin (Unreal's Blueprints): see
-///   [GraphLinkStyle], [GraphNode.inPin] and [GraphNode.outPin].
+///   machines), a wire from pin to pin (Unreal's Blueprints), or a line
+///   down from parent to child (a tree): see [GraphLinkStyle],
+///   [GraphNode.inPin] and [GraphNode.outPin].
 /// - Keys, while it has focus: F frames the selection (everything when
 ///   none), A frames everything, Delete or Backspace [onDelete], Ctrl+C,
 ///   Ctrl+V and Ctrl+D [onCopy], [onPaste] and [onDuplicate], Ctrl+A
@@ -47,6 +48,7 @@ class GraphCanvas extends StatefulWidget {
     this.onMoveNodes,
     this.onMoveComment,
     this.onLink,
+    this.onLinkToNothing,
     this.canLinkFrom,
     this.onContextMenu,
     this.onDoubleTap,
@@ -94,6 +96,12 @@ class GraphCanvas extends StatefulWidget {
 
   /// A link was drawn from node [from] to node [to] (the same for a loop).
   final void Function(Object from, Object to)? onLink;
+
+  /// A link drawn from node [from] was let go over nothing, at [graph]
+  /// (graph coordinates; [global] on the screen): a place to offer a new
+  /// node for it. It is given up when null.
+  final void Function(Object from, Offset graph, Offset global)?
+  onLinkToNothing;
 
   /// Whether a link may be drawn from node [id]; all may when null.
   final bool Function(Object id)? canLinkFrom;
@@ -403,9 +411,12 @@ class GraphCanvasState extends State<GraphCanvas> {
           _linkFrom = null;
           _drag = _Drag.none;
         } else if (to == null) {
-          // Let go, or clicked, over nothing: given up.
+          // Let go, or clicked, over nothing.
           _linkFrom = null;
           _drag = _Drag.none;
+          if (from != null) {
+            widget.onLinkToNothing?.call(from, graph, e.position);
+          }
         }
         // A press that only began the link, on its own node, waits for the
         // click on the node it goes to.
@@ -599,13 +610,15 @@ class GraphCanvasState extends State<GraphCanvas> {
                     ),
                     for (final n in widget.nodes)
                       Positioned(
-                        left: c.toCanvas(n.rect.topLeft).dx,
-                        top: c.toCanvas(n.rect.topLeft).dy,
+                        left:
+                            c.toCanvas(n.rect.topLeft).dx - n.overhang * c.zoom,
+                        top:
+                            c.toCanvas(n.rect.topLeft).dy - n.overhang * c.zoom,
                         child: Transform.scale(
                           scale: c.zoom,
                           alignment: Alignment.topLeft,
                           child: SizedBox.fromSize(
-                            size: n.rect.size,
+                            size: n.rect.inflate(n.overhang).size,
                             child: n.child,
                           ),
                         ),
@@ -707,6 +720,14 @@ final class _LinkShape {
       }
       return wire(start, end, view.zoom, arrow: arrow);
     }
+    if (link.isOfTree) {
+      return tree(
+        from,
+        to,
+        view.zoom,
+        hangs: link.style == GraphLinkStyle.hanging,
+      );
+    }
     return _straight(
       link,
       from,
@@ -738,6 +759,42 @@ final class _LinkShape {
     // A Hermite tangent as a Bézier's handles: a third of it.
     final pull = math.max(tangent, 30 * zoom) / 3;
     return _curve(a, a + Offset(pull, 0), b + Offset(-pull, 0), b, arrow);
+  }
+
+  /// A family tree's line from [parent] down to [child], both on the
+  /// canvas, at [zoom]; to the child's left side when it [hangs].
+  static _LinkShape tree(
+    Rect parent,
+    Rect child,
+    double zoom, {
+    required bool hangs,
+  }) {
+    final radius = 8 * zoom;
+    if (hangs) {
+      final x = parent.left + GraphLinkStyle.spine * zoom;
+      final y = child.top + GraphLinkStyle.hangAt * zoom;
+      return _rounded(
+        [Offset(x, parent.bottom), Offset(x, y), Offset(child.left, y)],
+        radius,
+        arrow: false,
+      );
+    }
+    final a = parent.bottomCenter, b = child.topCenter;
+    if (b.dy < a.dy + 8 * zoom) {
+      // The child isn't below: out down and in from above all the same.
+      final pull = 48 * zoom;
+      return _curve(a, a + Offset(0, pull), b - Offset(0, pull), b, false);
+    }
+    if ((a.dx - b.dx).abs() < 0.5) {
+      return _LinkShape([a, b], b, b - a, arrow: false);
+    }
+    // Across just over the child, so that all in a row share one line.
+    final y = math.max((a.dy + b.dy) / 2, b.dy - 22 * zoom);
+    return _rounded(
+      [a, Offset(a.dx, y), Offset(b.dx, y), b],
+      radius,
+      arrow: false,
+    );
   }
 
   /// [link]'s wire going back left — or round to its own node — from [a]
@@ -908,7 +965,9 @@ final class _LinkShape {
       corners.last,
       corners.last - pts[pts.length - 2],
       arrow: arrow,
-      labelAt: Offset.lerp(corners[2], corners[3], 0.5)!,
+      labelAt: corners.length > 3
+          ? Offset.lerp(corners[2], corners[3], 0.5)!
+          : corners[1],
     );
   }
 
@@ -1095,6 +1154,18 @@ final class _BackPainter extends CustomPainter {
         final wire = _LinkShape.wire(a, pointer, controller.zoom);
         canvas.drawPath(Path()..addPolygon(wire.points, false), paint);
         canvas.drawCircle(pointer, 3.5, Paint()..color = EditorTheme.accent);
+      } else if (links.isNotEmpty && links.first.isOfTree) {
+        final a = controller.rectToCanvas(from.rect).bottomCenter;
+        final pull = Offset(0, math.max(24, (pointer.dy - a.dy).abs() / 2));
+        final line = _LinkShape._curve(
+          a,
+          a + pull,
+          pointer - pull,
+          pointer,
+          false,
+        );
+        canvas.drawPath(Path()..addPolygon(line.points, false), paint);
+        canvas.drawCircle(pointer, 3.5, Paint()..color = EditorTheme.accent);
       } else {
         final a = controller.rectToCanvas(from.rect).center;
         canvas.drawLine(a, pointer, paint);
@@ -1217,6 +1288,10 @@ final class _BackPainter extends CustomPainter {
     }
     if (l.dashed) {
       _dashed(canvas, path, paint, 6 * zoom, 4 * zoom);
+    } else if (l.isOfTree) {
+      // Siblings share the line down from their parent: a casing would cut
+      // it where one turns off.
+      canvas.drawPath(path, paint);
     } else {
       // A casing of the background under it: where links cross, each
       // stays a line of its own.

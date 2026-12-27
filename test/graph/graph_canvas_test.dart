@@ -304,6 +304,111 @@ void main() {
     expect(picked, isEmpty, reason: 'not under them');
   });
 
+  testWidgets('lines of a family tree run square from under the parent, and to '
+      'a hanging child down its left', (tester) async {
+    final picked = <Object>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 800,
+            height: 600,
+            child: GraphCanvas(
+              controller: GraphViewController(),
+              nodes: [
+                for (final (id, rect) in const [
+                  ('top', Rect.fromLTWH(300, 50, 200, 40)),
+                  ('child', Rect.fromLTWH(550, 200, 200, 40)),
+                  ('hung', Rect.fromLTWH(330, 300, 200, 40)),
+                ])
+                  GraphNode(id: id, rect: rect, child: const SizedBox()),
+              ],
+              links: const [
+                GraphLink(
+                  id: 'a',
+                  from: 'top',
+                  to: 'child',
+                  style: GraphLinkStyle.tree,
+                ),
+                GraphLink(
+                  id: 'b',
+                  from: 'top',
+                  to: 'hung',
+                  style: GraphLinkStyle.hanging,
+                ),
+              ],
+              onSelect: (ids, {required additive}) => picked.addAll(ids),
+            ),
+          ),
+        ),
+      ),
+    );
+    Future<Object?> at(double x, double y) async {
+      picked.clear();
+      await tester.tapAt(Offset(x, y));
+      return picked.singleOrNull;
+    }
+
+    // Down from (400, 90), across at 178, into the top of the child at 650.
+    expect(await at(400, 130), 'a');
+    expect(await at(520, 178), 'a');
+    expect(await at(650, 190), 'a');
+    expect(await at(500, 130), isNull, reason: 'not straight across');
+    // Down from 14 in from the parent's left, in at the child's left.
+    expect(await at(314, 200), 'b');
+    expect(await at(322, 320), 'b');
+    expect(await at(430, 250), isNull);
+  });
+
+  testWidgets('a link let go over nothing says where; a node that reaches '
+      'past its edge is pressed there', (tester) async {
+    final log = <String>[];
+    Widget canvas({required bool canAdd}) => MaterialApp(
+      home: Scaffold(
+        body: SizedBox(
+          width: 800,
+          height: 600,
+          child: GraphCanvas(
+            controller: GraphViewController(pan: const Offset(100, 0)),
+            nodes: [
+              GraphNode(
+                id: 'a',
+                rect: const Rect.fromLTWH(100, 100, 120, 40),
+                overhang: 10,
+                child: Builder(
+                  builder: (context) => Listener(
+                    behavior: HitTestBehavior.opaque,
+                    onPointerDown: (_) {
+                      log.add('down');
+                      GraphCanvasScope.maybeOf(context)!.beginLink('a');
+                    },
+                  ),
+                ),
+              ),
+            ],
+            onLink: (from, to) => log.add('link $from→$to'),
+            onLinkToNothing: canAdd
+                ? (from, graph, global) => log.add('$from→$graph, $global')
+                : null,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(canvas(canAdd: true));
+    // 6 over the node's top, on the canvas at (200, 100).
+    final drag = await tester.startGesture(const Offset(240, 94));
+    await drag.moveTo(const Offset(500, 400));
+    await tester.pump();
+    await drag.up();
+    expect(log, ['down', 'a→Offset(400.0, 400.0), Offset(500.0, 400.0)']);
+    log.clear();
+    await tester.pumpWidget(canvas(canAdd: false));
+    final again = await tester.startGesture(const Offset(240, 94));
+    await again.moveTo(const Offset(500, 400));
+    await again.up();
+    expect(log, ['down']);
+  });
+
   testWidgets('the minimap moves the view to where it is pressed', (
     tester,
   ) async {

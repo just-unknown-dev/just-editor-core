@@ -8,6 +8,7 @@
 - **Several entities edited at once.** `buildSharedSections` makes one card per component that all of them have; an edit is made on each, and is one undo step (`SharedFieldCommand`). Only what was edited changes: a new X leaves each its own Y, a tag added joins its own tags. A field they differ in is marked, and the mark gives the first one's value to all. `DefinitionSection.others`, `AddComponentPicker.others` and `EditorSceneState.selectedEntities` are what it is made of.
 - `io.dart` has `WebSocket`, for talking to a running game. On the web it is a stand-in that refuses.
 - `SceneTreeIndex`, given to `SceneTreeModel.build`: what hangs under what is kept while the world's structure stands still. In a level of 10,000 entities a row opens in 0.02 ms (it was 2.3 ms).
+- `GraphLinkStyle.tree` and `.hanging`: a family tree's lines on a `GraphCanvas`, square with round corners, to a child in a row or in a column under its parent. `GraphCanvas.onLinkToNothing` says where a link was let go over no node, to offer a new one there. `GraphNode.overhang` lets a node reach past its rectangle, so a button on its edge takes presses on both sides.
 - `FaceHandles` and `FaceAxis`: handles on the sides of a box that size it with the side opposite kept in place, for a module's own volumes. They were just_game_engine_editor's.
 
 ### Changed

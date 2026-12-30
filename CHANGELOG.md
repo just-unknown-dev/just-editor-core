@@ -10,6 +10,7 @@
 - `SceneTreeIndex`, given to `SceneTreeModel.build`: what hangs under what is kept while the world's structure stands still. In a level of 10,000 entities a row opens in 0.02 ms (it was 2.3 ms).
 - `GraphLinkStyle.tree` and `.hanging`: a family tree's lines on a `GraphCanvas`, square with round corners, to a child in a row or in a column under its parent. `GraphCanvas.onLinkToNothing` says where a link was let go over no node, to offer a new one there. `GraphNode.overhang` lets a node reach past its rectangle, so a button on its edge takes presses on both sides.
 - `FaceHandles` and `FaceAxis`: handles on the sides of a box that size it with the side opposite kept in place, for a module's own volumes. They were just_game_engine_editor's.
+- `ScreenProjector.sizeOnScreen`: how large a ball is on the screen, 0 when none of it is in view, for an overlay to leave out what would not be seen before it works out its lines.
 
 ### Changed
 
@@ -18,6 +19,7 @@
 
 ### Fixed
 
+- `PreviewGrid3D` keeps to its own picture. Its lines ran on over what stands beside a preview, such as the Model window's settings.
 - A file's import settings and cooked copy go where it goes: renamed, copied, deleted and brought back with it (`AssetIndex.companionsOf`). They were left behind, so a renamed model lost its settings.
 - `WorkspaceKeyScope` took the keyboard from a `GraphCanvas` on every press, so the canvas never heard its own keys: copy, paste, duplicate, F and A to frame, Space to pan. What takes the keyboard on a press now keeps it, and the workspace hears the keys it leaves.
 

@@ -4,7 +4,6 @@ import 'dart:ui' show Canvas, Paint, Size, Vertices;
 
 import 'package:flutter/foundation.dart' show internal, visibleForTesting;
 
-import 'editor_view.dart';
 import 'screen_lines.dart';
 import 'screen_projector.dart';
 

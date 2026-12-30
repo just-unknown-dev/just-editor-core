@@ -81,6 +81,70 @@ final class ScreenProjector {
     return true;
   }
 
+  /// Puts the lines [from] to [to] of [points] (x, y, z of one end and then
+  /// the other) that are in a view of [size] on the screen, x and y of each
+  /// end, into [out] from [at] on; where the next would go. One with an end
+  /// [put] leaves out is left out, and one off the screen by more than
+  /// [half] its width.
+  int putLines(
+    Float32List points,
+    int from,
+    int to,
+    Size size,
+    double half,
+    Float32List out,
+    int at,
+  ) {
+    final right = size.width + half, bottom = size.height + half;
+    var n = at;
+    // One that starts where the last ended, as in a path, is half done.
+    var ended = false;
+    for (var i = from; i < to; i++) {
+      final o = i * 6;
+      if (ended &&
+          points[o] == points[o - 3] &&
+          points[o + 1] == points[o - 2] &&
+          points[o + 2] == points[o - 1]) {
+        out[n] = _end[0];
+        out[n + 1] = _end[1];
+      } else if (!put(points[o], points[o + 1], points[o + 2], out, n)) {
+        ended = false;
+        continue;
+      }
+      ended = put(points[o + 3], points[o + 4], points[o + 5], out, n + 2);
+      if (!ended) continue;
+      final ax = out[n], ay = out[n + 1], bx = out[n + 2], by = out[n + 3];
+      _end[0] = bx;
+      _end[1] = by;
+      if (ax < -half && bx < -half ||
+          ay < -half && by < -half ||
+          ax > right && bx > right ||
+          ay > bottom && by > bottom) {
+        continue;
+      }
+      n += 4;
+    }
+    return n;
+  }
+
+  final Float32List _end = Float32List(2);
+
+  /// Whether the view is one in space whose camera is known: what
+  /// [sameMatrix] and [copyMatrix] are about.
+  bool get hasMatrix => !isPlanar && _known;
+
+  /// Whether the camera stands as it did when [copyMatrix] wrote [matrix].
+  bool sameMatrix(Float64List matrix) {
+    final m = _matrix.storage;
+    for (var i = 0; i < 16; i++) {
+      if (m[i] != matrix[i]) return false;
+    }
+    return true;
+  }
+
+  /// Writes the camera's matrix into [matrix], 16 numbers.
+  void copyMatrix(Float64List matrix) => matrix.setAll(0, _matrix.storage);
+
   /// How far a ball at (x, y, z) of [radius] reaches from its middle on a
   /// screen of [size], in pixels: 0 when no part of it is in view, infinity
   /// when the viewer stands in it. For an overlay with thousands of things

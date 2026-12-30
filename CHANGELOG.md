@@ -15,6 +15,7 @@
 ### Changed
 
 - Picking a detailed model by its triangles looks only at those near the ray: 0.01 ms for a model of 200,000 triangles (it was 1.6 ms).
+- `ViewportOverlayContext.drawLines` draws triangles, up to 16,383 lines a draw call. Flutter's renderer made a draw call of every line, a quarter of a second a frame for a city's.
 - `RayEntityPicker` takes `where`, asked only of what is under the pointer, where a list of what may be picked was made of the whole level first.
 
 ### Fixed

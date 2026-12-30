@@ -62,6 +62,19 @@ final class ComponentEdit {
   /// Records what changed since [ComponentEdit.begin] as one undo step
   /// called [label] — nothing when nothing did. Whether anything did.
   bool commit(String label) {
+    final command = take(label);
+    if (command == null) return false;
+    scope.history.pushApplied(command);
+    scope.sceneState
+      ..markDirty()
+      ..refresh();
+    return true;
+  }
+
+  /// What changed since [ComponentEdit.begin] as a command called [label],
+  /// already applied and not yet recorded ([EditorHistory.pushApplied]): for
+  /// an edit recorded inside another command. Null when nothing changed.
+  EditorCommand? take(String label) {
     final commands = <EditorCommand>[];
     final owners = _ownersOf(_components);
     for (final (i, component) in _components.indexed) {
@@ -88,14 +101,9 @@ final class ComponentEdit {
         );
       }
     }
-    if (commands.isEmpty) return false;
-    scope.history.pushApplied(
-      CompositeCommand(label: label, commands: commands),
-    );
-    scope.sceneState
-      ..markDirty()
-      ..refresh();
-    return true;
+    return commands.isEmpty
+        ? null
+        : CompositeCommand(label: label, commands: commands);
   }
 
   /// Every saved field of [component], as saved (deep-copied); null for a

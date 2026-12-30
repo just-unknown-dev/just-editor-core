@@ -8,6 +8,7 @@ import '../scene/scope_scene.dart';
 import '../scope/editor_scope.dart';
 import '../view/editor_view.dart';
 import '../view/ray_entity_picker.dart';
+import 'assistant_rules.dart';
 import 'editor_contributions.dart';
 import 'editor_marker.dart';
 import 'editor_module.dart';
@@ -150,6 +151,10 @@ extension ScopeModules on EditorScope {
 
   /// Scene checks modules add to the editor's own.
   List<SceneValidator> get validators => ScopeWiring.of(this).validators.items;
+
+  /// What the modules' games ask of an AI assistant's changes.
+  List<AssistantRules> get assistantRules =>
+      ScopeWiring.of(this).assistantRules.items;
 
   /// What modules offer to do with files in the Assets dock, by order.
   List<AssetAction> get assetActions => ScopeWiring.of(this).assetActions.items;

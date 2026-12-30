@@ -4,6 +4,10 @@
 
 ### Added
 
+- **A game's rules for AI assistants.** `EditorModule.assistantRules` gives `AssistantRules`: a check each of an assistant's changes is held against, a guide it reads first, how big a level may grow (`AssistantSizeLimits`), and `AssistantTool`s of the game's own. just_game_engine_editor's assistant bridge keeps to them.
+- `AssistantCommand`: an undo step an assistant made, with its name.
+- `ComponentEdit.take`: the edit as a command, not yet recorded.
+- `io.dart` has `LocalServer`: lines of text to and from other programs on this computer only. On the web it refuses to start.
 - `ImportSettingsWindow`: a window for one file's import settings, with undo, redo and Save; a module gives it the settings and the preview.
 - **Several entities edited at once.** `buildSharedSections` makes one card per component that all of them have; an edit is made on each, and is one undo step (`SharedFieldCommand`). Only what was edited changes: a new X leaves each its own Y, a tag added joins its own tags. A field they differ in is marked, and the mark gives the first one's value to all. `DefinitionSection.others`, `AddComponentPicker.others` and `EditorSceneState.selectedEntities` are what it is made of.
 - `io.dart` has `WebSocket`, for talking to a running game. On the web it is a stand-in that refuses.

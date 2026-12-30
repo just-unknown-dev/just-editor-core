@@ -4,3 +4,5 @@
 library;
 
 export 'io_native.dart' if (dart.library.js_interop) 'io_web.dart';
+export 'local_server_io.dart'
+    if (dart.library.js_interop) 'local_server_web.dart';

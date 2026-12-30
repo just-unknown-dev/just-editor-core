@@ -2,6 +2,7 @@
 /// modules contribute, and how a scope reads them (`ScopeModules`).
 library;
 
+export 'assistant_rules.dart';
 export 'editor_contributions.dart';
 export 'editor_marker.dart';
 export 'editor_module.dart';

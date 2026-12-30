@@ -14,6 +14,7 @@ import '../scene/scene_validator.dart';
 import '../scene/scope_scene.dart';
 import '../scope/editor_scope.dart';
 import '../view/ray_entity_picker.dart';
+import 'assistant_rules.dart';
 import 'editor_contributions.dart';
 import 'editor_marker.dart';
 import 'editor_module.dart';
@@ -100,6 +101,7 @@ final class ScopeWiring {
   final assetActions = _Contributions<AssetAction>((c) => c.order);
   final tiledObjectMappers = _Contributions<TiledObjectMapper>((c) => c.order);
   final validators = _Contributions<SceneValidator>();
+  final assistantRules = _Contributions<AssistantRules>();
   final sceneTreeActions = _Contributions<SceneTreeAction>((c) => c.order);
   final rowDecorations = _Contributions<SceneTreeRowDecoration>((c) => c.order);
   final entityIcons = _Contributions<EntityIcon>((c) => c.order);
@@ -123,6 +125,7 @@ final class ScopeWiring {
     assetActions,
     tiledObjectMappers,
     validators,
+    assistantRules,
     sceneTreeActions,
     rowDecorations,
     entityIcons,
@@ -275,6 +278,7 @@ final class ScopeWiring {
     final assetActions = module.assetActions;
     final tiledObjectMappers = module.tiledObjectMappers;
     final validators = module.validators;
+    final assistantRules = module.assistantRules;
     final sceneTreeActions = module.sceneTreeActions;
     final rowDecorations = module.rowDecorations;
     final entityIcons = module.entityIcons;
@@ -307,6 +311,7 @@ final class ScopeWiring {
       this.assetActions.addAll(assetActions);
       this.tiledObjectMappers.addAll(tiledObjectMappers);
       this.validators.addAll(validators);
+      if (assistantRules != null) this.assistantRules.addAll([assistantRules]);
       this.sceneTreeActions.addAll(sceneTreeActions);
       this.rowDecorations.addAll(rowDecorations);
       this.entityIcons.addAll(entityIcons);

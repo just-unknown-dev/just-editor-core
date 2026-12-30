@@ -8,6 +8,7 @@ import '../scene/editor_scene_state.dart';
 import '../view/editor_view.dart';
 import '../view/ray_entity_picker.dart';
 import '../assets/asset_kind.dart';
+import 'assistant_rules.dart';
 import 'level_aids.dart';
 import 'editor_marker.dart';
 import 'prefab_variant.dart';
@@ -247,6 +248,11 @@ abstract class EditorModule implements ScopeModule {
   /// Checks this module makes of the open scene, listed in the Problems
   /// dock beside the editor's own: a level with no spawn point, say.
   List<SceneValidator> get validators => const [];
+
+  /// What this module's game asks of the changes an AI assistant makes
+  /// through the editor: rules each is held against, a guide, tools of its
+  /// own. None unless a module says; every module's are kept to.
+  AssistantRules? get assistantRules => null;
 
   /// What this module can do with a file in the Assets dock.
   List<AssetAction> get assetActions => const [];

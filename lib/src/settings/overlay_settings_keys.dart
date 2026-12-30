@@ -145,6 +145,18 @@ abstract final class OverlaySettingsPrefKeys {
   /// The gizmos in a play-test, as `GizmoModeSettings.encode` writes them.
   static const String prefGizmosPlay = 'editor.viewport.gizmos.play';
 
+  /// Icon size: `OverlayUiSettings.iconScale`.
+  static const String prefIconScale = 'editor.viewport.iconScale';
+
+  /// Icons behind something: an `IconsBehind` by name.
+  static const String prefIconsBehind = 'editor.viewport.iconsBehind';
+
+  /// The kinds of icon turned off, their ids with commas between.
+  static const String prefHiddenIcons = 'editor.viewport.hiddenIcons';
+
+  /// Whether a 3-D view outlines every collider.
+  static const String prefAllColliders3D = 'editor.viewport.allColliders3D';
+
   // Play-testing.
 
   /// Pause on error: `OverlayUiSettings.pauseOnError`.

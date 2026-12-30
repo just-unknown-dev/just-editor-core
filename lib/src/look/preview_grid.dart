@@ -42,8 +42,9 @@ abstract final class PreviewGrid3D {
   /// Paints the ground at height [groundY] (the engine's +Y is down: a
   /// model's box's lowest point is its `max.y`), [step] metres a cell,
   /// centred on a bright line near [centreX], [centreZ], onto a view of
-  /// [size] that [projectionView] (projection · view) draws. Its lines are
-  /// light over a dark [background], dark over a light one.
+  /// [size] that [projectionView] (projection · view) draws, and nowhere
+  /// outside it. Its lines are light over a dark [background], dark over a
+  /// light one.
   static void paint(
     Canvas canvas,
     Size size,
@@ -116,10 +117,16 @@ abstract final class PreviewGrid3D {
       );
     }
 
+    // The ground reaches past the view, and a painter's canvas past its
+    // widget: unclipped, its lines went on over what stands beside it.
+    canvas
+      ..save()
+      ..clipRect(Offset.zero & size);
     draw(minor, ink.withValues(alpha: 0.07), 1);
     draw(major, ink.withValues(alpha: 0.16), 1);
     draw(xAxis, const Color(0xFFE06A60).withValues(alpha: 0.75), 1.5);
     draw(zAxis, const Color(0xFF5B8FE0).withValues(alpha: 0.75), 1.5);
+    canvas.restore();
   }
 }
 

@@ -250,6 +250,24 @@ void main() {
       expect(onDisk['editor.overlay.textScale'], '1.1');
     });
 
+    test('how icons and colliders are drawn is kept', () async {
+      final mine = const OverlayUiSettings.defaults().copyWith(
+        iconScale: 1.25,
+        iconsBehind: IconsBehind.hidden,
+        hiddenIcons: {'light', 'traffic.junction'},
+        allColliders3D: true,
+      );
+      expect(mine, isNot(const OverlayUiSettings.defaults()));
+      await OverlaySettingsStore(
+        Future.value(FileStorage(root)),
+      ).saveSettings(mine);
+      final read = await OverlaySettingsStore(
+        Future.value(FileStorage(root)),
+      ).loadSettings();
+      expect(read, mine);
+      expect(read.hashCode, mine.hashCode);
+    });
+
     test('a settings change writes only the settings that changed', () async {
       final store = _Counting(root);
       final settings = OverlaySettingsStore(Future.value(store));

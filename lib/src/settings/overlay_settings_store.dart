@@ -117,6 +117,10 @@ class OverlaySettingsStore {
       OverlaySettingsPrefKeys.prefGizmosEditor: s.gizmos.editor.encode(),
       OverlaySettingsPrefKeys.prefGizmosDesigner: s.gizmos.designer.encode(),
       OverlaySettingsPrefKeys.prefGizmosPlay: s.gizmos.play.encode(),
+      OverlaySettingsPrefKeys.prefIconScale: '${s.iconScale}',
+      OverlaySettingsPrefKeys.prefIconsBehind: s.iconsBehind.name,
+      OverlaySettingsPrefKeys.prefHiddenIcons: s.hiddenIcons.join(','),
+      OverlaySettingsPrefKeys.prefAllColliders3D: '${s.allColliders3D}',
       OverlaySettingsPrefKeys.prefPauseOnError: '${s.pauseOnError}',
       OverlaySettingsPrefKeys.prefHideChromeWhilePlaying:
           '${s.hideChromeWhilePlaying}',
@@ -324,6 +328,27 @@ class OverlaySettingsStore {
           values[OverlaySettingsPrefKeys.prefGizmosPlay],
           d.gizmos.play,
         ),
+      ),
+      iconScale: decimal(
+        OverlaySettingsPrefKeys.prefIconScale,
+        d.iconScale,
+        OverlayUiSettings.iconScaleRange,
+      ),
+      iconsBehind: choice(
+        OverlaySettingsPrefKeys.prefIconsBehind,
+        IconsBehind.values,
+        d.iconsBehind,
+      ),
+      hiddenIcons: {
+        for (final id
+            in (values[OverlaySettingsPrefKeys.prefHiddenIcons] ?? '').split(
+              ',',
+            ))
+          if (id.trim().isNotEmpty) id.trim(),
+      },
+      allColliders3D: flag(
+        OverlaySettingsPrefKeys.prefAllColliders3D,
+        d.allColliders3D,
       ),
       pauseOnError: flag(
         OverlaySettingsPrefKeys.prefPauseOnError,

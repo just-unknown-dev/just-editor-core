@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:flutter/material.dart';
 
 import 'gizmo_settings.dart';
@@ -125,6 +125,10 @@ class OverlayUiSettings {
     this.gizmoScale = 1,
     this.selectionColor,
     this.gizmos = GizmoSettings.defaults,
+    this.iconScale = 1,
+    this.iconsBehind = IconsBehind.dimmed,
+    this.hiddenIcons = const {},
+    this.allColliders3D = false,
     this.pauseOnError = false,
     this.hideChromeWhilePlaying = false,
     this.evenFramePacing = true,
@@ -176,6 +180,10 @@ class OverlayUiSettings {
       gizmoScale = 1,
       selectionColor = null,
       gizmos = GizmoSettings.defaults,
+      iconScale = 1,
+      iconsBehind = IconsBehind.dimmed,
+      hiddenIcons = const {},
+      allColliders3D = false,
       pauseOnError = false,
       hideChromeWhilePlaying = false,
       evenFramePacing = true,
@@ -268,6 +276,9 @@ class OverlayUiSettings {
 
   /// [gizmoScale].
   static const SettingRange gizmoScaleRange = SettingRange(0.75, 2);
+
+  /// [iconScale].
+  static const SettingRange iconScaleRange = SettingRange(0.5, 2);
 
   /// [undoLimit].
   static const SettingRange undoLimitRange = SettingRange(20, 2000);
@@ -429,6 +440,22 @@ class OverlayUiSettings {
   /// gizmos and stay.
   final GizmoSettings gizmos;
 
+  /// How big the viewport's icons (cameras, lights, sounds) are drawn: 1 is
+  /// the default size.
+  final double iconScale;
+
+  /// What an icon in a 3-D view does behind something.
+  final IconsBehind iconsBehind;
+
+  /// The kinds of icon turned off, by their marker's id
+  /// (`EditorMarker.id`): the lights' in a city, say, while its cameras
+  /// keep theirs.
+  final Set<String> hiddenIcons;
+
+  /// Whether a 3-D view outlines every collider, or only those of what is
+  /// selected. The Collision view mode outlines them all either way.
+  final bool allColliders3D;
+
   // ── Play-testing ───────────────────────────────────────────────────────
 
   /// Pause the play-test the moment an error is logged.
@@ -524,6 +551,10 @@ class OverlayUiSettings {
     Color? selectionColor,
     bool clearSelectionColor = false,
     GizmoSettings? gizmos,
+    double? iconScale,
+    IconsBehind? iconsBehind,
+    Set<String>? hiddenIcons,
+    bool? allColliders3D,
     bool? pauseOnError,
     bool? hideChromeWhilePlaying,
     bool? evenFramePacing,
@@ -574,6 +605,10 @@ class OverlayUiSettings {
           ? null
           : selectionColor ?? this.selectionColor,
       gizmos: gizmos ?? this.gizmos,
+      iconScale: iconScale ?? this.iconScale,
+      iconsBehind: iconsBehind ?? this.iconsBehind,
+      hiddenIcons: hiddenIcons ?? this.hiddenIcons,
+      allColliders3D: allColliders3D ?? this.allColliders3D,
       pauseOnError: pauseOnError ?? this.pauseOnError,
       hideChromeWhilePlaying:
           hideChromeWhilePlaying ?? this.hideChromeWhilePlaying,
@@ -639,6 +674,10 @@ class OverlayUiSettings {
       other.gizmoScale == gizmoScale &&
       other.selectionColor == selectionColor &&
       other.gizmos == gizmos &&
+      other.iconScale == iconScale &&
+      other.iconsBehind == iconsBehind &&
+      setEquals(other.hiddenIcons, hiddenIcons) &&
+      other.allColliders3D == allColliders3D &&
       other.pauseOnError == pauseOnError &&
       other.hideChromeWhilePlaying == hideChromeWhilePlaying &&
       other.evenFramePacing == evenFramePacing &&
@@ -697,6 +736,10 @@ class OverlayUiSettings {
       gizmoScale,
       selectionColor,
       gizmos,
+      iconScale,
+      iconsBehind,
+      Object.hashAllUnordered(hiddenIcons),
+      allColliders3D,
     ),
     Object.hash(
       pauseOnError,

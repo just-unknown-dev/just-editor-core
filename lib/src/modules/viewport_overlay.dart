@@ -1,5 +1,5 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
-import 'dart:ui' show PointMode;
 
 import 'package:flutter/painting.dart';
 import 'package:just_game_engine/just_game_engine.dart' as jge;
@@ -7,6 +7,8 @@ import 'package:just_game_engine/just_game_engine.dart' as jge;
 import '../scope/editor_scope.dart';
 import '../settings/gizmo_settings.dart';
 import '../view/editor_view.dart';
+import '../view/kept_lines.dart';
+import '../view/screen_lines.dart';
 import '../view/screen_projector.dart';
 import '../scene/scope_scene.dart';
 
@@ -85,33 +87,26 @@ final class ViewportOverlayContext {
   /// once: for an overlay projecting many.
   late final ScreenProjector projector = ScreenProjector(view);
 
-  /// Draws [count] segments of the world with [paint], in one draw call:
-  /// [points] holds x, y, z of one end and then the other, six numbers a
-  /// segment. A segment with an end [project] would leave out is left out.
-  /// For an overlay drawing thousands of lines (colliders, a grid), where
-  /// a call a line costs.
+  /// Draws [count] segments of the world with [paint], its stroke width at
+  /// least a pixel: [points] holds x, y, z of one end and then the other,
+  /// six numbers a segment. A segment with an end [project] would leave out
+  /// is left out, and one off the screen.
+  ///
+  /// For an overlay drawing thousands of lines (colliders, a grid). They are
+  /// drawn as triangles, up to 16,383 lines a draw call: Flutter's renderer
+  /// makes a draw call of every line it is given, however they are given,
+  /// and a city's outlines took it a quarter of a second a frame.
+  ///
+  /// Give it the same list each frame where the lines are the same: many
+  /// are then worked out only when the view moves, and only those in it.
   void drawLines(Float32List points, int count, Paint paint) {
     if (count <= 0) return;
+    if (KeptLines.draw(canvas, projector, size, points, count, paint)) return;
     final need = count * 4;
     if (_screen.length < need) _screen = Float32List(need * 2);
-    final out = _screen;
-    final p = projector;
-    var n = 0;
-    for (var i = 0; i < count; i++) {
-      final o = i * 6;
-      if (!p.put(points[o], points[o + 1], points[o + 2], out, n) ||
-          !p.put(points[o + 3], points[o + 4], points[o + 5], out, n + 2)) {
-        continue;
-      }
-      n += 4;
-    }
-    if (n > 0) {
-      canvas.drawRawPoints(
-        PointMode.lines,
-        Float32List.sublistView(out, 0, n),
-        paint,
-      );
-    }
+    final half = math.max(paint.strokeWidth, 1.0) / 2;
+    final n = projector.putLines(points, 0, count, size, half, _screen, 0);
+    if (n > 0) ScreenLines.draw(canvas, _screen, n ~/ 4, paint);
   }
 
   Float32List _screen = Float32List(0);

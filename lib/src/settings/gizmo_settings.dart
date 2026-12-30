@@ -55,6 +55,26 @@ enum GizmoKind {
   final String description;
 }
 
+/// What an icon in a 3-D view does when something stands in front of it.
+enum IconsBehind {
+  /// Drawn over everything, as if nothing stood there.
+  shown('Shown', 'Icons are drawn over everything'),
+
+  /// Drawn faint: still found, and out of the way.
+  dimmed('Dimmed', 'Icons behind something are drawn faint'),
+
+  /// Not drawn.
+  hidden('Hidden', 'Icons behind something are not drawn');
+
+  const IconsBehind(this.label, this.description);
+
+  /// What the Gizmos menu calls it.
+  final String label;
+
+  /// What it does, for a tooltip.
+  final String description;
+}
+
 /// The gizmos of one [GizmoMode]: [shown] or not, and the kinds turned off
 /// within it.
 @immutable

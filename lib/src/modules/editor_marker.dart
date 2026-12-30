@@ -18,10 +18,29 @@ final class EditorMarker {
     required this.color,
     this.label,
     this.where,
-  });
+    String? name,
+  }) : _name = name;
 
   /// Names it.
   final String id;
+
+  final String? _name;
+
+  /// What the Gizmos menu calls its kind, `Traffic junction`: as given, or
+  /// made from the [id].
+  String get name =>
+      _name ??
+      [
+        for (final (i, word)
+            in id
+                .replaceAllMapped(RegExp('[A-Z]+'), (m) => ' ${m[0]}')
+                .split(RegExp(r'[\s._\-]+'))
+                .where((w) => w.isNotEmpty)
+                .indexed)
+          i == 0
+              ? '${word[0].toUpperCase()}${word.substring(1)}'
+              : word.toLowerCase(),
+      ].join(' ');
 
   /// What an entity must have, besides a transform.
   final List<Type> components;
@@ -41,6 +60,7 @@ final class EditorMarker {
   /// Virtual cameras.
   static const EditorMarker cameras = EditorMarker(
     id: 'camera',
+    name: 'Cameras',
     components: [jge.VirtualCameraComponent],
     icon: Icons.videocam_rounded,
     color: Color(0xFF40E0D0),
@@ -49,6 +69,7 @@ final class EditorMarker {
   /// Spawn points, labelled with their spawner.
   static const EditorMarker spawnPoints = EditorMarker(
     id: 'spawn',
+    name: 'Spawn points',
     components: [jge.SpawnComponent],
     icon: Icons.person_pin_circle_rounded,
     color: Color(0xFFFFB74D),

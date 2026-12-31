@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.1
+
+For just_game_engine 2.3.0.
 
 ### Added
 
